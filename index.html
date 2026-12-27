@@ -1,52 +1,85 @@
-index.html
-
-<!doctype html>
+index.html<!doctype html>
 <html lang="th">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Team Stats Tracker</title>
+  <title>LUNG-ESPORT Stats Tracker</title>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; background:#0f172a; color:#f8fafc; margin:0; padding:16px; }
-    .card { max-width:960px; margin:0 auto; background:#1e293b; border-radius:14px; padding:16px; }
-    .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px; }
-    input, button { padding:8px 12px; border-radius:8px; border:1px solid #334155; background:#0f172a; color:#f8fafc; }
-    button { cursor:pointer; background:#2563eb; border:none; }
-    button.secondary { background:#334155; }
-    table { width:100%; border-collapse:collapse; margin-top:10px; font-size:14px; }
-    th, td { border:1px solid #334155; padding:6px; text-align:center; }
-    .kill-input { width:54px; text-align:center; }
-    .status { font-size:13px; color:#94a3b8; }
+    :root { --bg:#0b1120; --card:#111827; --panel:#1f2937; --line:#334155; --text:#f8fafc; --muted:#94a3b8; --accent:#2563eb; }
+    * { box-sizing:border-box; }
+    body { margin:0; padding:14px; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); }
+    .wrap { max-width:980px; margin:0 auto; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; }
+    .header { display:flex; gap:14px; align-items:center; flex-wrap:wrap; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; }
+    .logo-box { width:72px; height:72px; border-radius:14px; border:1px dashed #64748b; background:#0b1120; display:flex; align-items:center; justify-content:center; overflow:hidden; flex:0 0 72px; }
+    .logo-box img { width:100%; height:100%; object-fit:cover; display:none; }
+    .logo-box span { font-size:11px; color:var(--muted); text-align:center; padding:4px; }
+    .meta { flex:1; min-width:220px; display:grid; gap:8px; }
+    .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    input, button, label.btn { padding:9px 12px; border-radius:10px; border:1px solid var(--line); background:#0b1120; color:var(--text); font-size:14px; }
+    input.team-input { flex:1; min-width:180px; font-weight:700; font-size:16px; }
+    input.logo-url { flex:1; min-width:200px; font-size:13px; }
+    button, label.btn { cursor:pointer; background:var(--accent); border-color:var(--accent); font-weight:600; }
+    button.ghost, label.btn.ghost { background:var(--panel); border-color:var(--line); }
+    .status { font-size:13px; color:#86efac; }
+    .hint { font-size:12px; color:var(--muted); margin:6px 0 10px; }
+    .table-wrap { overflow-x:auto; border-radius:12px; border:1px solid var(--line); }
+    table { width:100%; min-width:740px; border-collapse:collapse; font-size:14px; }
+    th, td { border:1px solid var(--line); padding:8px 6px; text-align:center; }
+    th { background:var(--panel); color:#e2e8f0; }
+    .name-input { width:135px; }
+    .num-input { width:58px; text-align:center; padding:7px 4px; }
+    input[type="file"] { display:none; }
   </style>
 </head>
 <body>
-  <div class="card">
-    <div class="row">
-      <input id="teamName" placeholder="ชื่อทีม" value="LUNG-ESPORT" />
-      <button id="btnLoad" class="secondary">ดึงข้อมูลล่าสุด</button>
-      <button id="btnSave">บันทึกขึ้น Google Sheets</button>
-      <span id="status" class="status">กำลังเตรียมเชื่อมต่อ...</span>
+  <div class="wrap">
+    <div class="header">
+      <div class="logo-box" id="logoBox">
+        <img id="logoImg" alt="Team Logo" />
+        <span id="logoPlaceholder">LOGO</span>
+      </div>
+      <div class="meta">
+        <div class="row">
+          <input id="teamName" class="team-input" placeholder="พิมพ์ชื่อทีม เช่น LUNG-ESPORT" />
+          <button id="btnLoad" class="ghost">ดึงข้อมูลล่าสุด</button>
+          <button id="btnSave">บันทึกขึ้น Google Sheets</button>
+        </div>
+        <div class="row">
+          <input id="logoUrl" class="logo-url" placeholder="วางลิงก์รูปโลโก้ (https://...) เพื่อให้เพื่อนเห็นตรงกัน" />
+          <label class="btn ghost" for="logoFile">เลือกรูปในเครื่อง</label>
+          <input id="logoFile" type="file" accept="image/*" />
+          <button id="btnClearLogo" class="ghost">ลบรูป</button>
+        </div>
+        <div class="row">
+          <span id="status" class="status">กำลังเตรียมเชื่อมต่อ...</span>
+        </div>
+      </div>
     </div>
 
-    <table>
-      <thead>
-        <tr>
-          <th>ผู้เล่น</th>
-          <th>M1</th><th>M2</th><th>M3</th><th>M4</th><th>M5</th><th>M6</th>
-          <th>รวมคิล</th><th>ตาย</th><th>K/D</th>
-        </tr>
-      </thead>
-      <tbody id="tbody"></tbody>
-    </table>
+    <div class="hint">หมายเหตุ: รูปที่เลือกจากเครื่องจะเก็บเฉพาะเครื่องนี้ (localStorage) หากต้องการให้เพื่อนเห็นโลโก้ตรงกัน ให้วางลิงก์รูปสาธารณะในช่องด้านบน</div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ผู้เล่น</th>
+            <th>M1</th><th>M2</th><th>M3</th><th>M4</th><th>M5</th><th>M6</th>
+            <th>รวมคิล</th><th>ตาย</th><th>K/D</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
   </div>
 
   <script>
     const DEFAULT_SHEETS_URL =
       "https://script.google.com/macros/s/AKfycbw7QXDgiOnF8IZJVXSQgT_eJtRPUL047AdR10oGnagaldPgi7B5q3muXA30F2UcGi98/exec";
+    const STORAGE_KEY = "lung_esport_tracker_v2";
 
-    const STORAGE_KEY = "lung_esport_tracker_v1";
     let state = {
       teamName: "LUNG-ESPORT",
+      logoUrl: "",
       players: [
         { id: 1, name: "ผู้เล่น 1", kills: [0,0,0,0,0,0], deaths: 0 },
         { id: 2, name: "ผู้เล่น 2", kills: [0,0,0,0,0,0], deaths: 0 },
@@ -57,12 +90,10 @@ index.html
 
     const statusEl = document.getElementById("status");
     const teamNameEl = document.getElementById("teamName");
+    const logoUrlEl = document.getElementById("logoUrl");
+    const logoImgEl = document.getElementById("logoImg");
+    const logoPlaceholderEl = document.getElementById("logoPlaceholder");
     const tbodyEl = document.getElementById("tbody");
-
-    function calcKD(killsSum, deaths) {
-      if (!deaths) return killsSum.toFixed(2);
-      return (killsSum / deaths).toFixed(2);
-    }
 
     function saveLocal() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -71,49 +102,67 @@ index.html
     function loadLocal() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) state = JSON.parse(raw);
+        if (raw) state = { ...state, ...JSON.parse(raw) };
       } catch (_) {}
     }
 
+    function renderLogo() {
+      const src = (state.logoUrl || "").trim();
+      if (src) {
+        logoImgEl.src = src;
+        logoImgEl.style.display = "block";
+        logoPlaceholderEl.style.display = "none";
+      } else {
+        logoImgEl.removeAttribute("src");
+        logoImgEl.style.display = "none";
+        logoPlaceholderEl.style.display = "block";
+      }
+    }
+
+    function calcKD(sum, deaths) {
+      return deaths ? (sum / deaths).toFixed(2) : sum.toFixed(2);
+    }
+
     function render() {
-      teamNameEl.value = state.teamName || "LUNG-ESPORT";
+      teamNameEl.value = state.teamName || "";
+      logoUrlEl.value = (state.logoUrl || "").startsWith("data:") ? "" : (state.logoUrl || "");
+      renderLogo();
       tbodyEl.innerHTML = "";
       state.players.forEach((p, pIdx) => {
         const kills = (p.kills || []).slice(0, 6).map(v => Number(v) || 0);
         while (kills.length < 6) kills.push(0);
         const sum = kills.reduce((a, b) => a + b, 0);
         const deaths = Number(p.deaths) || 0;
-
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td><input data-name="${pIdx}" value="${p.name ?? ""}" style="width:110px" /></td>
-          ${kills.map((k, mIdx) => `
-            <td><input class="kill-input" type="number" min="0" data-p="${pIdx}" data-m="${mIdx}" value="${k}" /></td>
-          `).join("")}
+          <td><input class="name-input" data-name="${pIdx}" value="${p.name ?? ""}" /></td>
+          ${kills.map((k, mIdx) => `<td><input class="num-input" type="number" min="0" data-p="${pIdx}" data-m="${mIdx}" value="${k}" /></td>`).join("")}
           <td><strong>${sum}</strong></td>
-          <td><input class="kill-input" type="number" min="0" data-death="${pIdx}" value="${deaths}" /></td>
+          <td><input class="num-input" type="number" min="0" data-death="${pIdx}" value="${deaths}" /></td>
           <td><strong>${calcKD(sum, deaths)}</strong></td>
         `;
         tbodyEl.appendChild(tr);
       });
     }
 
+    teamNameEl.addEventListener("input", () => { state.teamName = teamNameEl.value; saveLocal(); });
+    logoUrlEl.addEventListener("input", () => { state.logoUrl = logoUrlEl.value.trim(); saveLocal(); renderLogo(); });
+    document.getElementById("logoFile").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => { state.logoUrl = String(reader.result || ""); saveLocal(); renderLogo(); };
+      reader.readAsDataURL(file);
+    });
+    document.getElementById("btnClearLogo").addEventListener("click", () => { state.logoUrl = ""; saveLocal(); renderLogo(); });
+
     tbodyEl.addEventListener("input", (e) => {
       const t = e.target;
-      if (t.dataset.name !== undefined) {
-        state.players[Number(t.dataset.name)].name = t.value;
-      } else if (t.dataset.p !== undefined) {
-        state.players[Number(t.dataset.p)].kills[Number(t.dataset.m)] = Math.max(0, Number(t.value) || 0);
-      } else if (t.dataset.death !== undefined) {
-        state.players[Number(t.dataset.death)].deaths = Math.max(0, Number(t.value) || 0);
-      }
+      if (t.dataset.name !== undefined) state.players[Number(t.dataset.name)].name = t.value;
+      else if (t.dataset.p !== undefined) state.players[Number(t.dataset.p)].kills[Number(t.dataset.m)] = Math.max(0, Number(t.value) || 0);
+      else if (t.dataset.death !== undefined) state.players[Number(t.dataset.death)].deaths = Math.max(0, Number(t.value) || 0);
       saveLocal();
       render();
-    });
-
-    teamNameEl.addEventListener("input", () => {
-      state.teamName = teamNameEl.value;
-      saveLocal();
     });
 
     async function fetchFromSheets() {
@@ -135,27 +184,23 @@ index.html
         } else {
           statusEl.textContent = "ดึงข้อมูลไม่สำเร็จ (ใช้ข้อมูลในเครื่อง)";
         }
-      } catch (err) {
-        statusEl.textContent = "เชื่อมต่อ GET ไม่ได้: ใช้ข้อมูลในเครื่องชั่วคราว";
+      } catch (_) {
+        statusEl.textContent = "เชื่อมต่อ GET ไม่ได้ (ใช้ข้อมูลในเครื่อง)";
       }
     }
 
     async function saveToSheets() {
       statusEl.textContent = "กำลังบันทึกขึ้น Google Sheets...";
       try {
-        // Apps Script Web App มักรับ POST แบบ text/plain เพื่อเลี่ยง CORS preflight
         await fetch(DEFAULT_SHEETS_URL, {
           method: "POST",
           mode: "no-cors",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({
-            teamName: state.teamName,
-            players: state.players,
-          }),
+          body: JSON.stringify({ teamName: state.teamName, players: state.players }),
         });
         saveLocal();
         statusEl.textContent = "ส่งข้อมูลขึ้นชีตแล้ว (กดดึงข้อมูลเพื่อยืนยัน)";
-      } catch (err) {
+      } catch (_) {
         statusEl.textContent = "บันทึกไม่สำเร็จ";
       }
     }
@@ -165,7 +210,7 @@ index.html
 
     loadLocal();
     render();
-    fetchFromSheets(); // ดึงข้อมูลล่าสุดอัตโนมัติตอนเปิดเว็บ
+    fetchFromSheets();
   </script>
 </body>
 </html>
