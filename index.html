@@ -1,4 +1,4 @@
-index.html<!doctype html>
+<!doctype html>
 <html lang="th">
 <head>
   <meta charset="utf-8" />
@@ -8,7 +8,7 @@ index.html<!doctype html>
     :root { --bg:#0b1120; --card:#111827; --panel:#1f2937; --line:#334155; --text:#f8fafc; --muted:#94a3b8; --accent:#2563eb; }
     * { box-sizing:border-box; }
     body { margin:0; padding:14px; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); }
-    .wrap { max-width:980px; margin:0 auto; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; }
+    .wrap { max-width:1040px; margin:0 auto; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; }
     .header { display:flex; gap:14px; align-items:center; flex-wrap:wrap; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; }
     .logo-box { width:72px; height:72px; border-radius:14px; border:1px dashed #64748b; background:#0b1120; display:flex; align-items:center; justify-content:center; overflow:hidden; flex:0 0 72px; }
     .logo-box img { width:100%; height:100%; object-fit:cover; display:none; }
@@ -23,11 +23,16 @@ index.html<!doctype html>
     .status { font-size:13px; color:#86efac; }
     .hint { font-size:12px; color:var(--muted); margin:6px 0 10px; }
     .table-wrap { overflow-x:auto; border-radius:12px; border:1px solid var(--line); }
-    table { width:100%; min-width:740px; border-collapse:collapse; font-size:14px; }
-    th, td { border:1px solid var(--line); padding:8px 6px; text-align:center; }
+    table { width:100%; min-width:830px; border-collapse:collapse; font-size:14px; }
+    th, td { border:1px solid var(--line); padding:8px 6px; text-align:center; vertical-align:middle; }
     th { background:var(--panel); color:#e2e8f0; }
+    .avatar-cell { display:flex; align-items:center; justify-content:center; gap:6px; }
+    .avatar-pick { width:44px; height:44px; border-radius:10px; border:1px dashed #64748b; background:#0b1120; display:flex; align-items:center; justify-content:center; overflow:hidden; cursor:pointer; flex:0 0 44px; }
+    .avatar-pick img { width:100%; height:100%; object-fit:cover; display:block; }
+    .avatar-pick span { font-size:10px; color:var(--muted); }
+    .mini-clear { padding:4px 7px; font-size:11px; border-radius:7px; background:#334155; border-color:#475569; }
     .name-input { width:135px; }
-    .num-input { width:58px; text-align:center; padding:7px 4px; }
+    .num-input { width:56px; text-align:center; padding:7px 4px; }
     input[type="file"] { display:none; }
   </style>
 </head>
@@ -56,12 +61,13 @@ index.html<!doctype html>
       </div>
     </div>
 
-    <div class="hint">หมายเหตุ: รูปที่เลือกจากเครื่องจะเก็บเฉพาะเครื่องนี้ (localStorage) หากต้องการให้เพื่อนเห็นโลโก้ตรงกัน ให้วางลิงก์รูปสาธารณะในช่องด้านบน</div>
+    <div class="hint">หมายเหตุ: รูปโลโก้และรูปผู้เล่นที่เลือกจากเครื่องจะเก็บเฉพาะเครื่องนี้ (localStorage) หากต้องการให้เพื่อนเห็นตรงกัน ให้อัปโหลดรูปขึ้น Repo แล้ววางลิงก์รูปแทน</div>
 
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
+            <th>รูป</th>
             <th>ผู้เล่น</th>
             <th>M1</th><th>M2</th><th>M3</th><th>M4</th><th>M5</th><th>M6</th>
             <th>รวมคิล</th><th>ตาย</th><th>K/D</th>
@@ -75,16 +81,16 @@ index.html<!doctype html>
   <script>
     const DEFAULT_SHEETS_URL =
       "https://script.google.com/macros/s/AKfycbw7QXDgiOnF8IZJVXSQgT_eJtRPUL047AdR10oGnagaldPgi7B5q3muXA30F2UcGi98/exec";
-    const STORAGE_KEY = "lung_esport_tracker_v2";
+    const STORAGE_KEY = "lung_esport_tracker_v3";
 
     let state = {
       teamName: "LUNG-ESPORT",
       logoUrl: "",
       players: [
-        { id: 1, name: "ผู้เล่น 1", kills: [0,0,0,0,0,0], deaths: 0 },
-        { id: 2, name: "ผู้เล่น 2", kills: [0,0,0,0,0,0], deaths: 0 },
-        { id: 3, name: "ผู้เล่น 3", kills: [0,0,0,0,0,0], deaths: 0 },
-        { id: 4, name: "ผู้เล่น 4", kills: [0,0,0,0,0,0], deaths: 0 },
+        { id: 1, name: "ผู้เล่น 1", avatar: "", kills: [0,0,0,0,0,0], deaths: 0 },
+        { id: 2, name: "ผู้เล่น 2", avatar: "", kills: [0,0,0,0,0,0], deaths: 0 },
+        { id: 3, name: "ผู้เล่น 3", avatar: "", kills: [0,0,0,0,0,0], deaths: 0 },
+        { id: 4, name: "ผู้เล่น 4", avatar: "", kills: [0,0,0,0,0,0], deaths: 0 },
       ],
     };
 
@@ -96,13 +102,26 @@ index.html<!doctype html>
     const tbodyEl = document.getElementById("tbody");
 
     function saveLocal() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (_) {
+        statusEl.textContent = "รูปใหญ่เกิน localStorage แนะนำใช้ลิงก์รูปแทน";
+      }
     }
 
     function loadLocal() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) state = { ...state, ...JSON.parse(raw) };
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        state = { ...state, ...parsed };
+        state.players = (parsed.players || state.players).slice(0, 4).map((p, i) => ({
+          id: i + 1,
+          name: p.name || `ผู้เล่น ${i + 1}`,
+          avatar: p.avatar || "",
+          kills: (p.kills || [0,0,0,0,0,0]).slice(0, 6).map(v => Number(v) || 0),
+          deaths: Number(p.deaths) || 0,
+        }));
       } catch (_) {}
     }
 
@@ -128,13 +147,24 @@ index.html<!doctype html>
       logoUrlEl.value = (state.logoUrl || "").startsWith("data:") ? "" : (state.logoUrl || "");
       renderLogo();
       tbodyEl.innerHTML = "";
+
       state.players.forEach((p, pIdx) => {
         const kills = (p.kills || []).slice(0, 6).map(v => Number(v) || 0);
         while (kills.length < 6) kills.push(0);
         const sum = kills.reduce((a, b) => a + b, 0);
         const deaths = Number(p.deaths) || 0;
+
         const tr = document.createElement("tr");
         tr.innerHTML = `
+          <td>
+            <div class="avatar-cell">
+              <label class="avatar-pick" title="เลือกรูปผู้เล่น">
+                ${p.avatar ? `<img src="${p.avatar}" alt="P${pIdx + 1}" />` : `<span>P${pIdx + 1}</span>`}
+                <input type="file" accept="image/*" data-avatar-file="${pIdx}" />
+              </label>
+              ${p.avatar ? `<button type="button" class="mini-clear" data-clear-avatar="${pIdx}">×</button>` : ""}
+            </div>
+          </td>
           <td><input class="name-input" data-name="${pIdx}" value="${p.name ?? ""}" /></td>
           ${kills.map((k, mIdx) => `<td><input class="num-input" type="number" min="0" data-p="${pIdx}" data-m="${mIdx}" value="${k}" /></td>`).join("")}
           <td><strong>${sum}</strong></td>
@@ -147,6 +177,7 @@ index.html<!doctype html>
 
     teamNameEl.addEventListener("input", () => { state.teamName = teamNameEl.value; saveLocal(); });
     logoUrlEl.addEventListener("input", () => { state.logoUrl = logoUrlEl.value.trim(); saveLocal(); renderLogo(); });
+
     document.getElementById("logoFile").addEventListener("change", (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
@@ -154,7 +185,33 @@ index.html<!doctype html>
       reader.onload = () => { state.logoUrl = String(reader.result || ""); saveLocal(); renderLogo(); };
       reader.readAsDataURL(file);
     });
+
     document.getElementById("btnClearLogo").addEventListener("click", () => { state.logoUrl = ""; saveLocal(); renderLogo(); });
+
+    tbodyEl.addEventListener("change", (e) => {
+      const t = e.target;
+      if (t.dataset.avatarFile !== undefined) {
+        const idx = Number(t.dataset.avatarFile);
+        const file = t.files && t.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          state.players[idx].avatar = String(reader.result || "");
+          saveLocal();
+          render();
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    tbodyEl.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-clear-avatar]");
+      if (!btn) return;
+      const idx = Number(btn.dataset.clearAvatar);
+      state.players[idx].avatar = "";
+      saveLocal();
+      render();
+    });
 
     tbodyEl.addEventListener("input", (e) => {
       const t = e.target;
@@ -175,6 +232,7 @@ index.html<!doctype html>
           state.players = data.players.slice(0, 4).map((p, i) => ({
             id: i + 1,
             name: p.name || `ผู้เล่น ${i + 1}`,
+            avatar: (state.players[i] && state.players[i].avatar) || p.avatar || "",
             kills: (p.kills || [0,0,0,0,0,0]).slice(0, 6).map(v => Number(v) || 0),
             deaths: Number(p.deaths) || 0,
           }));
