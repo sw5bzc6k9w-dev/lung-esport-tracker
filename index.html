@@ -2,35 +2,214 @@
 <html lang="th">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <title>LUNG-ESPORT Stats Tracker</title>
   <style>
-    :root { --bg:#0b1120; --card:#111827; --panel:#1f2937; --line:#334155; --text:#f8fafc; --muted:#94a3b8; --accent:#2563eb; }
-    * { box-sizing:border-box; }
-    body { margin:0; padding:14px; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); }
-    .wrap { max-width:1040px; margin:0 auto; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; }
-    .header { display:flex; gap:14px; align-items:center; flex-wrap:wrap; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; }
-    .logo-box { width:76px; height:76px; border-radius:14px; border:1px solid var(--line); background:#0b1120; display:flex; align-items:center; justify-content:center; overflow:hidden; flex:0 0 76px; }
-    .logo-box img { width:100%; height:100%; object-fit:cover; display:block; }
-    .meta { flex:1; min-width:220px; display:grid; gap:8px; }
-    .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-    input, button { padding:9px 12px; border-radius:10px; border:1px solid var(--line); background:#0b1120; color:var(--text); font-size:14px; }
-    input.team-input { flex:1; min-width:180px; font-weight:700; font-size:16px; }
-    button { cursor:pointer; background:var(--accent); border-color:var(--accent); font-weight:600; }
-    button.ghost { background:var(--panel); border-color:var(--line); }
-    .status { font-size:13px; color:#86efac; }
-    .table-wrap { overflow-x:auto; border-radius:12px; border:1px solid var(--line); }
-    table { width:100%; min-width:840px; border-collapse:collapse; font-size:14px; }
-    th, td { border:1px solid var(--line); padding:8px 6px; text-align:center; vertical-align:middle; }
-    th { background:var(--panel); color:#e2e8f0; }
-    tfoot td { background:#0f172a; font-weight:700; }
-    .avatar-img { width:46px; height:46px; border-radius:10px; object-fit:cover; border:1px solid var(--line); display:inline-block; }
-    .name-input { width:145px; }
-    .num-input { width:58px; text-align:center; padding:7px 4px; }
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --panel: #1f2937;
+      --line: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #2563eb;
+      --green: #86efac;
+      --gold: #facc15;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    body {
+      padding-bottom: calc(74px + env(safe-area-inset-bottom));
+    }
+    .wrap {
+      width: 100%;
+      min-height: calc(100dvh - 74px);
+      background: var(--bg);
+      padding: 12px;
+      padding-top: calc(12px + env(safe-area-inset-top));
+    }
+    .header {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .logo-box {
+      width: 68px;
+      height: 68px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: #0b1120;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex: 0 0 68px;
+    }
+    .logo-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .meta { flex: 1; min-width: 200px; display: grid; gap: 8px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    input, button, select {
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #0b1120;
+      color: var(--text);
+      font-size: 14px;
+    }
+    input.team-input { flex: 1; min-width: 150px; font-weight: 700; font-size: 16px; }
+    button { cursor: pointer; background: var(--accent); border-color: var(--accent); font-weight: 600; }
+    button.ghost { background: var(--panel); border-color: var(--line); }
+    .status { font-size: 12px; color: var(--green); }
+
+    /* Page switching */
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--card);
+    }
+    table { width: 100%; min-width: 780px; border-collapse: collapse; font-size: 14px; }
+    th, td { border: 1px solid var(--line); padding: 8px 6px; text-align: center; vertical-align: middle; }
+    th { background: var(--panel); color: #e2e8f0; }
+    tfoot td { background: #0f172a; font-weight: 700; }
+    .avatar-img { width: 42px; height: 42px; border-radius: 10px; object-fit: cover; border: 1px solid var(--line); display: inline-block; }
+    .name-input { width: 135px; }
+    .num-input { width: 54px; text-align: center; padding: 7px 4px; }
+
+    /* Cards & Summary Grid */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+    }
+    .stat-card .label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .stat-card .val { font-size: 24px; font-weight: 800; color: var(--text); }
+    .stat-card.highlight .val { color: var(--gold); }
+
+    .section-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .section-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0 0 10px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .rank-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .rank-item {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .rank-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .badge {
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: rgba(37, 99, 235, 0.25);
+      color: #93c5fd;
+    }
+    .rank-item input { width: 100%; text-align: center; font-weight: 700; font-size: 16px; }
+    .rank-item .sub-info { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; }
+
+    /* Team cards */
+    .team-list { display: grid; gap: 10px; }
+    .player-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .player-card img { width: 52px; height: 52px; border-radius: 12px; object-fit: cover; border: 1px solid var(--line); }
+    .player-card .p-info { flex: 1; }
+    .player-card .p-name { font-weight: 700; font-size: 15px; }
+    .player-card .p-stat { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* Bottom Navigation Bar */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+      z-index: 999;
+    }
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 6px 2px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .nav-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .nav-btn.active { color: #3b82f6; }
   </style>
 </head>
 <body>
   <div class="wrap">
+    <!-- Header แสดงทุกหน้า -->
     <div class="header">
       <div class="logo-box">
         <img id="logoImg" src="./Lung.PNG" alt="LUNG-ESPORT Logo" onerror="this.style.display='none'" />
@@ -38,6 +217,8 @@
       <div class="meta">
         <div class="row">
           <input id="teamName" class="team-input" placeholder="LUNG-ESPORT" />
+        </div>
+        <div class="row">
           <button id="btnLoad" class="ghost">ดึงข้อมูลล่าสุด</button>
           <button id="btnSave">บันทึกขึ้น Google Sheets</button>
         </div>
@@ -47,28 +228,155 @@
       </div>
     </div>
 
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>รูป</th>
-            <th>ผู้เล่น</th>
-            <th>M1</th><th>M2</th><th>M3</th><th>M4</th><th>M5</th><th>M6</th>
-            <th>รวมคิล</th><th>ตาย</th><th>K/D</th>
-          </tr>
-        </thead>
-        <tbody id="tbody"></tbody>
-        <tfoot>
-          <tr>
-            <td colspan="2">รวมทีม</td>
-            <td id="mSum0">0</td><td id="mSum1">0</td><td id="mSum2">0</td>
-            <td id="mSum3">0</td><td id="mSum4">0</td><td id="mSum5">0</td>
-            <td id="teamKills">0</td><td id="teamDeaths">0</td><td id="teamKD">0.00</td>
-          </tr>
-        </tfoot>
-      </table>
+    <!-- PAGE: HOME -->
+    <div id="page-home" class="page">
+      <div class="summary-grid">
+        <div class="stat-card highlight">
+          <div class="label">คะแนนรวมทั้งหมด (Point)</div>
+          <div class="val" id="homeTotalPts">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">รวมคิลทั้งหมด</div>
+          <div class="val" id="homeTotalKills">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">แต้มอันดับรวม (Placement)</div>
+          <div class="val" id="homeRankPts">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">K/D เฉลี่ยทีม</div>
+          <div class="val" id="homeKD">0.00</div>
+        </div>
+      </div>
+      <div class="section-card">
+        <div class="section-title">สรุปผลแต่ละแมตช์ (M1–M6)</div>
+        <div class="table-wrap" style="border:none;">
+          <table style="min-width:100%;">
+            <thead>
+              <tr><th>แมตช์</th><th>อันดับ</th><th>แต้มอันดับ</th><th>คิล</th><th>รวมแต้ม</th></tr>
+            </thead>
+            <tbody id="homeMatchBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE: PAGES (บันทึกคิลเหมือนหน้าเดิม) -->
+    <div id="page-pages" class="page active">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>รูป</th>
+              <th>ผู้เล่น</th>
+              <th>M1</th><th>M2</th><th>M3</th><th>M4</th><th>M5</th><th>M6</th>
+              <th>รวมคิล</th><th>ตาย</th><th>K/D</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+          <tfoot>
+            <tr>
+              <td colspan="2">รวมทีม</td>
+              <td id="mSum0">0</td><td id="mSum1">0</td><td id="mSum2">0</td>
+              <td id="mSum3">0</td><td id="mSum4">0</td><td id="mSum5">0</td>
+              <td id="teamKills">0</td><td id="teamDeaths">0</td><td id="teamKD">0.00</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+
+    <!-- PAGE: POINT (สรุปแต้มรวม คิล + อันดับ) -->
+    <div id="page-point" class="page">
+      <div class="summary-grid">
+        <div class="stat-card highlight" style="grid-column: span 2;">
+          <div class="label">รวมคะแนนทีม (Kill + Placement)</div>
+          <div class="val" id="ptTotalAll">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">แต้มคิลรวม</div>
+          <div class="val" id="ptTotalKills">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">แต้มอันดับรวม</div>
+          <div class="val" id="ptTotalRank">0</div>
+        </div>
+      </div>
+      <div class="section-card">
+        <div class="section-title">รายละเอียดแต้มรายแมตช์</div>
+        <div class="table-wrap" style="border:none;">
+          <table style="min-width:100%;">
+            <thead>
+              <tr><th>Map</th><th>Rank</th><th>Place Pts</th><th>Kills</th><th>Total</th></tr>
+            </thead>
+            <tbody id="pointMatchBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE: RANKING (กรอกอันดับเวลาจบแต่ละแมตช์) -->
+    <div id="page-ranking" class="page">
+      <div class="section-card">
+        <div class="section-title">
+          <span>บันทึกอันดับจบแมตช์ (M1–M6)</span>
+          <span class="badge" id="rankSumBadge">รวม 0 แต้ม</span>
+        </div>
+        <div class="rank-grid" id="rankGrid"></div>
+      </div>
+    </div>
+
+    <!-- PAGE: TEAM -->
+    <div id="page-team" class="page">
+      <div class="section-card">
+        <div class="section-title">รายชื่อผู้เล่นในทีม</div>
+        <div class="team-list" id="teamList"></div>
+      </div>
+    </div>
+
+    <!-- PAGE: SETTINGS -->
+    <div id="page-settings" class="page">
+      <div class="section-card">
+        <div class="section-title">ตั้งค่าและระบบ</div>
+        <div style="display:grid; gap:10px;">
+          <button id="btnResetRanks" class="ghost">รีเซ็ตอันดับ (Ranking) เป็น 0</button>
+          <button id="btnResetKills" class="ghost">รีเซ็ตคิล/ตาย เป็น 0</button>
+        </div>
+        <p style="font-size:12px; color:var(--muted); margin-top:12px; line-height:1.5;">
+          กติกาแต้มอันดับ (Placement Points):<br />
+          #1 = 10 แต้ม | #2 = 6 | #3 = 5 | #4 = 4 | #5 = 3 | #6 = 2 | #7–8 = 1 | #9+ = 0
+        </p>
+      </div>
     </div>
   </div>
+
+  <!-- Bottom Navigation Bar (6 เมนู) -->
+  <nav class="bottom-nav">
+    <button class="nav-btn" data-tab="home">
+      <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
+      <span>Home</span>
+    </button>
+    <button class="nav-btn active" data-tab="pages">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+      <span>Pages</span>
+    </button>
+    <button class="nav-btn" data-tab="point">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg>
+      <span>Point</span>
+    </button>
+    <button class="nav-btn" data-tab="ranking">
+      <svg viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+      <span>Ranking</span>
+    </button>
+    <button class="nav-btn" data-tab="team">
+      <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span>Team</span>
+    </button>
+    <button class="nav-btn" data-tab="settings">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Settings</span>
+    </button>
+  </nav>
 
   <script>
     const SHEETS_URL =
@@ -82,9 +390,17 @@
       "./IMG_1013.png",
     ];
 
+    // โหลด rankings จาก localStorage เพื่อไม่ให้หายเวลาเปิดหน้าใหม่
+    let savedRanks = [0, 0, 0, 0, 0, 0];
+    try {
+      const r = JSON.parse(localStorage.getItem("lung_rankings") || "null");
+      if (Array.isArray(r) && r.length === 6) savedRanks = r.map(v => Number(v) || 0);
+    } catch (_) {}
+
     let state = {
       teamName: "LUNG-ESPORT",
       logoUrl: DEFAULT_LOGO,
+      rankings: savedRanks,
       players: [
         { id: 1, name: "ผู้เล่น 1", avatar: DEFAULT_AVATARS[0], kills: [0,0,0,0,0,0], deaths: 0 },
         { id: 2, name: "ผู้เล่น 2", avatar: DEFAULT_AVATARS[1], kills: [0,0,0,0,0,0], deaths: 0 },
@@ -102,9 +418,28 @@
       return deaths ? (sum / deaths).toFixed(2) : sum.toFixed(2);
     }
 
+    function getPlacementPts(rank) {
+      const r = Number(rank) || 0;
+      if (r === 1) return 10;
+      if (r === 2) return 6;
+      if (r === 3) return 5;
+      if (r === 4) return 4;
+      if (r === 5) return 3;
+      if (r === 6) return 2;
+      if (r === 7 || r === 8) return 1;
+      return 0;
+    }
+
+    function saveRanksLocal() {
+      try {
+        localStorage.setItem("lung_rankings", JSON.stringify(state.rankings));
+      } catch (_) {}
+    }
+
     function updateTotals() {
       const mSums = [0,0,0,0,0,0];
       let tKills = 0, tDeaths = 0;
+
       state.players.forEach((p, idx) => {
         const kills = (p.kills || []).slice(0,6).map(v => Number(v) || 0);
         const sum = kills.reduce((a,b) => a+b, 0);
@@ -118,10 +453,82 @@
           tr.querySelector(".kd-cell").textContent = calcKD(sum, deaths);
         }
       });
+
       mSums.forEach((v, i) => document.getElementById(`mSum${i}`).textContent = String(v));
       document.getElementById("teamKills").textContent = String(tKills);
       document.getElementById("teamDeaths").textContent = String(tDeaths);
-      document.getElementById("teamKD").textContent = calcKD(tKills, tDeaths);
+      const kdStr = calcKD(tKills, tDeaths);
+      document.getElementById("teamKD").textContent = kdStr;
+
+      // คำนวณแต้มอันดับ
+      const rankPtsArr = state.rankings.map(getPlacementPts);
+      const totalRankPts = rankPtsArr.reduce((a,b) => a+b, 0);
+      const grandTotal = tKills + totalRankPts;
+
+      // อัปเดตหน้า Home
+      document.getElementById("homeTotalPts").textContent = String(grandTotal);
+      document.getElementById("homeTotalKills").textContent = String(tKills);
+      document.getElementById("homeRankPts").textContent = String(totalRankPts);
+      document.getElementById("homeKD").textContent = kdStr;
+
+      // อัปเดตหน้า Point
+      document.getElementById("ptTotalAll").textContent = String(grandTotal);
+      document.getElementById("ptTotalKills").textContent = String(tKills);
+      document.getElementById("ptTotalRank").textContent = String(totalRankPts);
+
+      // อัปเดตตารางสรุปหน้า Home & Point
+      const matchRowsHtml = mSums.map((k, i) => {
+        const rk = state.rankings[i] || 0;
+        const rp = rankPtsArr[i];
+        return `<tr>
+          <td><strong>M${i + 1}</strong></td>
+          <td>${rk > 0 ? "#" + rk : "-"}</td>
+          <td>${rp}</td>
+          <td>${k}</td>
+          <td><strong>${rp + k}</strong></td>
+        </tr>`;
+      }).join("");
+      document.getElementById("homeMatchBody").innerHTML = matchRowsHtml;
+      document.getElementById("pointMatchBody").innerHTML = matchRowsHtml;
+
+      // อัปเดต Badge หน้า Ranking
+      document.getElementById("rankSumBadge").textContent = `รวม ${totalRankPts} แต้ม`;
+      state.rankings.forEach((rk, i) => {
+        const rpEl = document.getElementById(`rpVal${i}`);
+        const mkEl = document.getElementById(`mkVal${i}`);
+        if (rpEl) rpEl.textContent = `ได้ ${rankPtsArr[i]} แต้ม`;
+        if (mkEl) mkEl.textContent = `คิล ${mSums[i]}`;
+      });
+
+      // อัปเดตหน้า Team
+      document.getElementById("teamList").innerHTML = state.players.map((p, i) => {
+        const sum = (p.kills || []).slice(0,6).reduce((a,b) => a + (Number(b)||0), 0);
+        const deaths = Number(p.deaths) || 0;
+        return `<div class="player-card">
+          <img src="${p.avatar || DEFAULT_AVATARS[i]}" alt="P${i+1}" onerror="this.style.display='none'" />
+          <div class="p-info">
+            <div class="p-name">${p.name || `ผู้เล่น ${i+1}`}</div>
+            <div class="p-stat">คิลรวม: ${sum} | ตาย: ${deaths} | K/D: ${calcKD(sum, deaths)}</div>
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    function renderRankGrid() {
+      const grid = document.getElementById("rankGrid");
+      grid.innerHTML = state.rankings.map((rk, i) => `
+        <div class="rank-item">
+          <div class="rank-item-head">
+            <span>Map ${i + 1} (M${i + 1})</span>
+            <span class="badge" id="rpVal${i}">ได้ ${getPlacementPts(rk)} แต้ม</span>
+          </div>
+          <input type="number" min="0" max="30" placeholder="อันดับ" data-rank="${i}" value="${rk > 0 ? rk : ""}" />
+          <div class="sub-info">
+            <span>อันดับจบเกม</span>
+            <span id="mkVal${i}">คิล 0</span>
+          </div>
+        </div>
+      `).join("");
     }
 
     function render() {
@@ -149,21 +556,62 @@
         `;
         tbodyEl.appendChild(tr);
       });
+
+      renderRankGrid();
       updateTotals();
     }
 
+    // Event Listeners
     teamNameEl.addEventListener("input", () => { state.teamName = teamNameEl.value; });
 
     tbodyEl.addEventListener("input", (e) => {
       const t = e.target;
-      if (t.dataset.name !== undefined) state.players[Number(t.dataset.name)].name = t.value;
-      else if (t.dataset.p !== undefined) {
+      if (t.dataset.name !== undefined) {
+        state.players[Number(t.dataset.name)].name = t.value;
+        updateTotals();
+      } else if (t.dataset.p !== undefined) {
         state.players[Number(t.dataset.p)].kills[Number(t.dataset.m)] = Math.max(0, Number(t.value) || 0);
         updateTotals();
       } else if (t.dataset.death !== undefined) {
         state.players[Number(t.dataset.death)].deaths = Math.max(0, Number(t.value) || 0);
         updateTotals();
       }
+    });
+
+    document.getElementById("rankGrid").addEventListener("input", (e) => {
+      const t = e.target;
+      if (t.dataset.rank !== undefined) {
+        const idx = Number(t.dataset.rank);
+        state.rankings[idx] = Math.max(0, Number(t.value) || 0);
+        saveRanksLocal();
+        updateTotals();
+      }
+    });
+
+    // สลับหน้าเมื่อกดเมนูด้านล่าง
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const tab = btn.dataset.tab;
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+        document.getElementById(`page-${tab}`).classList.add("active");
+        updateTotals();
+      });
+    });
+
+    document.getElementById("btnResetRanks").addEventListener("click", () => {
+      state.rankings = [0, 0, 0, 0, 0, 0];
+      saveRanksLocal();
+      renderRankGrid();
+      updateTotals();
+      statusEl.textContent = "รีเซ็ตอันดับแล้ว";
+    });
+
+    document.getElementById("btnResetKills").addEventListener("click", () => {
+      state.players.forEach(p => { p.kills = [0,0,0,0,0,0]; p.deaths = 0; });
+      render();
+      statusEl.textContent = "รีเซ็ตคิลแล้ว";
     });
 
     async function loadData() {
@@ -173,6 +621,10 @@
         const data = await res.json();
         if (data && data.ok && Array.isArray(data.players)) {
           state.teamName = data.teamName || "LUNG-ESPORT";
+          if (Array.isArray(data.rankings) && data.rankings.length === 6) {
+            state.rankings = data.rankings.map(v => Number(v) || 0);
+            saveRanksLocal();
+          }
           state.players = data.players.slice(0,4).map((p, i) => ({
             id: i + 1,
             name: p.name || `ผู้เล่น ${i + 1}`,
@@ -199,6 +651,7 @@
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({
             teamName: state.teamName,
+            rankings: state.rankings,
             players: state.players.map(({ id, name, kills, deaths }) => ({ id, name, kills, deaths })),
           }),
         });
