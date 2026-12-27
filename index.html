@@ -222,7 +222,7 @@
 
     <section id="page-team" class="page">
       <div class="card">
-        <div class="card-head"><span>ผู้เล่นในทีม</span></div>
+        <div class="card-head"><span>ผู้เล่นในทีม (6 คน)</span></div>
         <div id="teamList"></div>
       </div>
     </section>
@@ -250,7 +250,14 @@
   <script>
     const SHEETS_URL = "https://script.google.com/macros/s/AKfycby-00VtJv47NEKtuViHt-xsbbKTrmgchECZYcJjkuqmJkb5w8I924MbKBFlwCuzr6sC/exec";
     const DEFAULT_LOGO = "./Lung.PNG";
-    const DEFAULT_AVATARS = ["./IMG_0883.png", "./IMG_1012.jpeg", "./41bf447b15343b782ddd184037458fce.jpeg", "./IMG_1013.png"];
+    const DEFAULT_AVATARS = [
+      "./IMG_0883.png",
+      "./IMG_1012.jpeg",
+      "./41bf447b15343b782ddd184037458fce.jpeg",
+      "./IMG_1013.png",
+      "./Lung.PNG",
+      "./Lung.PNG",
+    ];
 
     let savedRanks = [0, 0, 0, 0, 0, 0];
     try {
@@ -258,16 +265,21 @@
       if (Array.isArray(r) && r.length === 6) savedRanks = r.map(v => Number(v) || 0);
     } catch (_) {}
 
+    function createDefaultPlayers() {
+      return Array.from({ length: 6 }, (_, i) => ({
+        id: i + 1,
+        name: `ผู้เล่น ${i + 1}`,
+        avatar: DEFAULT_AVATARS[i] || DEFAULT_LOGO,
+        kills: [0, 0, 0, 0, 0, 0],
+        deaths: 0,
+      }));
+    }
+
     let state = {
       teamName: "LUNG-ESPORT",
       logoUrl: DEFAULT_LOGO,
       rankings: savedRanks,
-      players: [
-        { id: 1, name: "ผู้เล่น 1", avatar: DEFAULT_AVATARS[0], kills: [0,0,0,0,0,0], deaths: 0 },
-        { id: 2, name: "ผู้เล่น 2", avatar: DEFAULT_AVATARS[1], kills: [0,0,0,0,0,0], deaths: 0 },
-        { id: 3, name: "ผู้เล่น 3", avatar: DEFAULT_AVATARS[2], kills: [0,0,0,0,0,0], deaths: 0 },
-        { id: 4, name: "ผู้เล่น 4", avatar: DEFAULT_AVATARS[3], kills: [0,0,0,0,0,0], deaths: 0 },
-      ],
+      players: createDefaultPlayers(),
     };
 
     const statusEl = document.getElementById("status");
@@ -334,7 +346,7 @@
 
       document.getElementById("teamList").innerHTML = state.players.map((p, i) => {
         const sum = (p.kills || []).slice(0,6).reduce((a,b) => a+(Number(b)||0), 0);
-        return `<div class="team-row"><img src="${p.avatar || DEFAULT_AVATARS[i]}" onerror="this.style.display='none'" /><div><strong>${p.name}</strong><div style="font-size:12px;color:var(--muted)">คิล ${sum} | ตาย ${p.deaths||0} | K/D ${calcKD(sum, p.deaths||0)}</div></div></div>`;
+        return `<div class="team-row"><img src="${p.avatar || DEFAULT_AVATARS[i] || DEFAULT_LOGO}" onerror="this.style.display='none'" /><div><strong>${p.name}</strong><div style="font-size:12px;color:var(--muted)">คิล ${sum} | ตาย ${p.deaths||0} | K/D ${calcKD(sum, p.deaths||0)}</div></div></div>`;
       }).join("");
     }
 
@@ -358,7 +370,7 @@
         const sum = kills.reduce((a,b) => a+b, 0);
         const deaths = Number(p.deaths) || 0;
         return `<tr data-row="${pIdx}">
-          <td><img class="avatar-img" src="${p.avatar || DEFAULT_AVATARS[pIdx]}" onerror="this.style.display='none'" /></td>
+          <td><img class="avatar-img" src="${p.avatar || DEFAULT_AVATARS[pIdx] || DEFAULT_LOGO}" onerror="this.style.display='none'" /></td>
           <td><input class="name-input" data-name="${pIdx}" value="${p.name ?? ""}" /></td>
           ${kills.map((k, mIdx) => `<td><input class="num-input" type="number" min="0" data-p="${pIdx}" data-m="${mIdx}" value="${k}" /></td>`).join("")}
           <td><strong class="sum-cell">${sum}</strong></td>
@@ -406,10 +418,20 @@
             state.rankings = data.rankings.map(v => Number(v) || 0);
             saveRanksLocal();
           }
-          state.players = data.players.slice(0,4).map((p, i) => ({
-            id: i + 1, name: p.name || `ผู้เล่น ${i + 1}`, avatar: DEFAULT_AVATARS[i],
-            kills: (p.kills || [0,0,0,0,0,0]).slice(0,6).map(v => Number(v) || 0), deaths: Number(p.deaths) || 0,
-          }));
+          const incoming = data.players.slice(0, 6);
+          state.players = createDefaultPlayers().map((def, i) => {
+            const p = incoming[i];
+            if (!p) return def;
+            const kills = (p.kills || [0,0,0,0,0,0]).slice(0, 6).map(v => Number(v) || 0);
+            while (kills.length < 6) kills.push(0);
+            return {
+              id: i + 1,
+              name: p.name || `ผู้เล่น ${i + 1}`,
+              avatar: DEFAULT_AVATARS[i] || DEFAULT_LOGO,
+              kills,
+              deaths: Number(p.deaths) || 0,
+            };
+          });
           render();
           statusEl.textContent = "ดึงข้อมูลสำเร็จ";
         } else statusEl.textContent = "ดึงข้อมูลไม่สำเร็จ";
