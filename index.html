@@ -8,34 +8,32 @@
     :root { --bg:#0b1120; --card:#111827; --panel:#1f2937; --line:#334155; --text:#f8fafc; --muted:#94a3b8; --accent:#2563eb; }
     * { box-sizing:border-box; }
     body { margin:0; padding:14px; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); }
-    .wrap { max-width:1020px; margin:0 auto; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; }
+    .wrap { max-width:1040px; margin:0 auto; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; }
     .header { display:flex; gap:14px; align-items:center; flex-wrap:wrap; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; }
-    .logo-box { width:72px; height:72px; border-radius:14px; border:1px dashed #64748b; background:#0b1120; display:flex; align-items:center; justify-content:center; overflow:hidden; flex:0 0 72px; }
-    .logo-box img { width:100%; height:100%; object-fit:cover; display:none; }
-    .logo-box span { font-size:11px; color:var(--muted); }
+    .logo-box { width:76px; height:76px; border-radius:14px; border:1px solid var(--line); background:#0b1120; display:flex; align-items:center; justify-content:center; overflow:hidden; flex:0 0 76px; }
+    .logo-box img { width:100%; height:100%; object-fit:cover; display:block; }
     .meta { flex:1; min-width:220px; display:grid; gap:8px; }
     .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-    input, button, label.btn { padding:9px 12px; border-radius:10px; border:1px solid var(--line); background:#0b1120; color:var(--text); font-size:14px; }
+    input, button { padding:9px 12px; border-radius:10px; border:1px solid var(--line); background:#0b1120; color:var(--text); font-size:14px; }
     input.team-input { flex:1; min-width:180px; font-weight:700; font-size:16px; }
-    button, label.btn { cursor:pointer; background:var(--accent); border-color:var(--accent); font-weight:600; }
-    button.ghost, label.btn.ghost { background:var(--panel); border-color:var(--line); }
+    button { cursor:pointer; background:var(--accent); border-color:var(--accent); font-weight:600; }
+    button.ghost { background:var(--panel); border-color:var(--line); }
     .status { font-size:13px; color:#86efac; }
     .table-wrap { overflow-x:auto; border-radius:12px; border:1px solid var(--line); }
-    table { width:100%; min-width:780px; border-collapse:collapse; font-size:14px; }
+    table { width:100%; min-width:840px; border-collapse:collapse; font-size:14px; }
     th, td { border:1px solid var(--line); padding:8px 6px; text-align:center; vertical-align:middle; }
     th { background:var(--panel); color:#e2e8f0; }
     tfoot td { background:#0f172a; font-weight:700; }
-    .name-input { width:150px; }
+    .avatar-img { width:46px; height:46px; border-radius:10px; object-fit:cover; border:1px solid var(--line); display:inline-block; }
+    .name-input { width:145px; }
     .num-input { width:58px; text-align:center; padding:7px 4px; }
-    input[type="file"] { display:none; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="header">
       <div class="logo-box">
-        <img id="logoImg" alt="Team Logo" />
-        <span id="logoPlaceholder">LOGO</span>
+        <img id="logoImg" src="./โลโก้1.2AFA3B3E-6EB9-45F5-94FC-67B6D4740D5E.jpeg" alt="LUNG-ESPORT Logo" onerror="this.style.display='none'" />
       </div>
       <div class="meta">
         <div class="row">
@@ -44,9 +42,6 @@
           <button id="btnSave">บันทึกขึ้น Google Sheets</button>
         </div>
         <div class="row">
-          <label class="btn ghost" for="logoFile">เลือกรูปโลโก้</label>
-          <input id="logoFile" type="file" accept="image/*" />
-          <button id="btnClearLogo" class="ghost">ล้างโลโก้</button>
           <span id="status" class="status">พร้อมใช้งาน</span>
         </div>
       </div>
@@ -56,6 +51,7 @@
       <table>
         <thead>
           <tr>
+            <th>รูป</th>
             <th>ผู้เล่น</th>
             <th>M1</th><th>M2</th><th>M3</th><th>M4</th><th>M5</th><th>M6</th>
             <th>รวมคิล</th><th>ตาย</th><th>K/D</th>
@@ -64,7 +60,7 @@
         <tbody id="tbody"></tbody>
         <tfoot>
           <tr>
-            <td>รวมทีม</td>
+            <td colspan="2">รวมทีม</td>
             <td id="mSum0">0</td><td id="mSum1">0</td><td id="mSum2">0</td>
             <td id="mSum3">0</td><td id="mSum4">0</td><td id="mSum5">0</td>
             <td id="teamKills">0</td><td id="teamDeaths">0</td><td id="teamKD">0.00</td>
@@ -78,54 +74,29 @@
     const SHEETS_URL =
       "https://script.google.com/macros/s/AKfycby-00VtJv47NEKtuViHt-xsbbKTrmgchECZYcJjkuqmJkb5w8I924MbKBFlwCuzr6sC/exec";
 
+    const DEFAULT_LOGO = "./โลโก้1.2AFA3B3E-6EB9-45F5-94FC-67B6D4740D5E.jpeg";
+    const DEFAULT_AVATARS = [
+      "./IMG_0883.png",
+      "./IMG_1012.jpeg",
+      "./41bf447b15343b782ddd184037458fce.jpeg",
+      "./IMG_1013.png",
+    ];
+
     let state = {
       teamName: "LUNG-ESPORT",
-      logoUrl: "",
+      logoUrl: DEFAULT_LOGO,
       players: [
-        { id: 1, name: "ผู้เล่น 1", kills: [0,0,0,0,0,0], deaths: 0 },
-        { id: 2, name: "ผู้เล่น 2", kills: [0,0,0,0,0,0], deaths: 0 },
-        { id: 3, name: "ผู้เล่น 3", kills: [0,0,0,0,0,0], deaths: 0 },
-        { id: 4, name: "ผู้เล่น 4", kills: [0,0,0,0,0,0], deaths: 0 },
+        { id: 1, name: "ผู้เล่น 1", avatar: DEFAULT_AVATARS[0], kills: [0,0,0,0,0,0], deaths: 0 },
+        { id: 2, name: "ผู้เล่น 2", avatar: DEFAULT_AVATARS[1], kills: [0,0,0,0,0,0], deaths: 0 },
+        { id: 3, name: "ผู้เล่น 3", avatar: DEFAULT_AVATARS[2], kills: [0,0,0,0,0,0], deaths: 0 },
+        { id: 4, name: "ผู้เล่น 4", avatar: DEFAULT_AVATARS[3], kills: [0,0,0,0,0,0], deaths: 0 },
       ],
     };
 
     const statusEl = document.getElementById("status");
     const teamNameEl = document.getElementById("teamName");
     const logoImgEl = document.getElementById("logoImg");
-    const logoPlaceholderEl = document.getElementById("logoPlaceholder");
     const tbodyEl = document.getElementById("tbody");
-
-    function compressLogo(file) {
-      return new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-          const img = new Image();
-          img.onload = () => {
-            const max = 256;
-            const scale = Math.min(1, max / Math.max(img.width, img.height));
-            const canvas = document.createElement("canvas");
-            canvas.width = Math.max(1, Math.round(img.width * scale));
-            canvas.height = Math.max(1, Math.round(img.height * scale));
-            canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL("image/jpeg", 0.72));
-          };
-          img.src = String(reader.result || "");
-        };
-        reader.readAsDataURL(file);
-      });
-    }
-
-    function renderLogo() {
-      if (state.logoUrl) {
-        logoImgEl.src = state.logoUrl;
-        logoImgEl.style.display = "block";
-        logoPlaceholderEl.style.display = "none";
-      } else {
-        logoImgEl.removeAttribute("src");
-        logoImgEl.style.display = "none";
-        logoPlaceholderEl.style.display = "block";
-      }
-    }
 
     function calcKD(sum, deaths) {
       return deaths ? (sum / deaths).toFixed(2) : sum.toFixed(2);
@@ -154,17 +125,22 @@
     }
 
     function render() {
-      teamNameEl.value = state.teamName || "";
-      renderLogo();
+      teamNameEl.value = state.teamName || "LUNG-ESPORT";
+      logoImgEl.src = state.logoUrl || DEFAULT_LOGO;
+      logoImgEl.style.display = "block";
       tbodyEl.innerHTML = "";
+
       state.players.forEach((p, pIdx) => {
         const kills = (p.kills || []).slice(0,6).map(v => Number(v) || 0);
         while (kills.length < 6) kills.push(0);
         const sum = kills.reduce((a,b) => a+b, 0);
         const deaths = Number(p.deaths) || 0;
+        const avatarSrc = p.avatar || DEFAULT_AVATARS[pIdx];
+
         const tr = document.createElement("tr");
         tr.dataset.row = String(pIdx);
         tr.innerHTML = `
+          <td><img class="avatar-img" src="${avatarSrc}" alt="P${pIdx + 1}" onerror="this.style.display='none'" /></td>
           <td><input class="name-input" data-name="${pIdx}" value="${p.name ?? ""}" /></td>
           ${kills.map((k, mIdx) => `<td><input class="num-input" type="number" min="0" data-p="${pIdx}" data-m="${mIdx}" value="${k}" /></td>`).join("")}
           <td><strong class="sum-cell">${sum}</strong></td>
@@ -177,14 +153,6 @@
     }
 
     teamNameEl.addEventListener("input", () => { state.teamName = teamNameEl.value; });
-    document.getElementById("logoFile").addEventListener("change", async (e) => {
-      const f = e.target.files && e.target.files[0];
-      if (!f) return;
-      state.logoUrl = await compressLogo(f);
-      renderLogo();
-      statusEl.textContent = "เลือกรูปโลโก้แล้ว กดบันทึก";
-    });
-    document.getElementById("btnClearLogo").addEventListener("click", () => { state.logoUrl = ""; renderLogo(); });
 
     tbodyEl.addEventListener("input", (e) => {
       const t = e.target;
@@ -205,10 +173,10 @@
         const data = await res.json();
         if (data && data.ok && Array.isArray(data.players)) {
           state.teamName = data.teamName || "LUNG-ESPORT";
-          state.logoUrl = data.logoUrl || "";
           state.players = data.players.slice(0,4).map((p, i) => ({
             id: i + 1,
             name: p.name || `ผู้เล่น ${i + 1}`,
+            avatar: DEFAULT_AVATARS[i],
             kills: (p.kills || [0,0,0,0,0,0]).slice(0,6).map(v => Number(v) || 0),
             deaths: Number(p.deaths) || 0,
           }));
@@ -229,7 +197,10 @@
           method: "POST",
           mode: "no-cors",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify(state),
+          body: JSON.stringify({
+            teamName: state.teamName,
+            players: state.players.map(({ id, name, kills, deaths }) => ({ id, name, kills, deaths })),
+          }),
         });
         statusEl.textContent = "บันทึกแล้ว";
       } catch (_) {
