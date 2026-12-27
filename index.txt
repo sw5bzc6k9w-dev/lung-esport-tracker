@@ -1,0 +1,171 @@
+index.html
+
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Team Stats Tracker</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background:#0f172a; color:#f8fafc; margin:0; padding:16px; }
+    .card { max-width:960px; margin:0 auto; background:#1e293b; border-radius:14px; padding:16px; }
+    .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px; }
+    input, button { padding:8px 12px; border-radius:8px; border:1px solid #334155; background:#0f172a; color:#f8fafc; }
+    button { cursor:pointer; background:#2563eb; border:none; }
+    button.secondary { background:#334155; }
+    table { width:100%; border-collapse:collapse; margin-top:10px; font-size:14px; }
+    th, td { border:1px solid #334155; padding:6px; text-align:center; }
+    .kill-input { width:54px; text-align:center; }
+    .status { font-size:13px; color:#94a3b8; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="row">
+      <input id="teamName" placeholder="ชื่อทีม" value="LUNG-ESPORT" />
+      <button id="btnLoad" class="secondary">ดึงข้อมูลล่าสุด</button>
+      <button id="btnSave">บันทึกขึ้น Google Sheets</button>
+      <span id="status" class="status">กำลังเตรียมเชื่อมต่อ...</span>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>ผู้เล่น</th>
+          <th>M1</th><th>M2</th><th>M3</th><th>M4</th><th>M5</th><th>M6</th>
+          <th>รวมคิล</th><th>ตาย</th><th>K/D</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const DEFAULT_SHEETS_URL =
+      "https://script.google.com/macros/s/AKfycbw7QXDgiOnF8IZJVXSQgT_eJtRPUL047AdR10oGnagaldPgi7B5q3muXA30F2UcGi98/exec";
+
+    const STORAGE_KEY = "lung_esport_tracker_v1";
+    let state = {
+      teamName: "LUNG-ESPORT",
+      players: [
+        { id: 1, name: "ผู้เล่น 1", kills: [0,0,0,0,0,0], deaths: 0 },
+        { id: 2, name: "ผู้เล่น 2", kills: [0,0,0,0,0,0], deaths: 0 },
+        { id: 3, name: "ผู้เล่น 3", kills: [0,0,0,0,0,0], deaths: 0 },
+        { id: 4, name: "ผู้เล่น 4", kills: [0,0,0,0,0,0], deaths: 0 },
+      ],
+    };
+
+    const statusEl = document.getElementById("status");
+    const teamNameEl = document.getElementById("teamName");
+    const tbodyEl = document.getElementById("tbody");
+
+    function calcKD(killsSum, deaths) {
+      if (!deaths) return killsSum.toFixed(2);
+      return (killsSum / deaths).toFixed(2);
+    }
+
+    function saveLocal() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) state = JSON.parse(raw);
+      } catch (_) {}
+    }
+
+    function render() {
+      teamNameEl.value = state.teamName || "LUNG-ESPORT";
+      tbodyEl.innerHTML = "";
+      state.players.forEach((p, pIdx) => {
+        const kills = (p.kills || []).slice(0, 6).map(v => Number(v) || 0);
+        while (kills.length < 6) kills.push(0);
+        const sum = kills.reduce((a, b) => a + b, 0);
+        const deaths = Number(p.deaths) || 0;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><input data-name="${pIdx}" value="${p.name ?? ""}" style="width:110px" /></td>
+          ${kills.map((k, mIdx) => `
+            <td><input class="kill-input" type="number" min="0" data-p="${pIdx}" data-m="${mIdx}" value="${k}" /></td>
+          `).join("")}
+          <td><strong>${sum}</strong></td>
+          <td><input class="kill-input" type="number" min="0" data-death="${pIdx}" value="${deaths}" /></td>
+          <td><strong>${calcKD(sum, deaths)}</strong></td>
+        `;
+        tbodyEl.appendChild(tr);
+      });
+    }
+
+    tbodyEl.addEventListener("input", (e) => {
+      const t = e.target;
+      if (t.dataset.name !== undefined) {
+        state.players[Number(t.dataset.name)].name = t.value;
+      } else if (t.dataset.p !== undefined) {
+        state.players[Number(t.dataset.p)].kills[Number(t.dataset.m)] = Math.max(0, Number(t.value) || 0);
+      } else if (t.dataset.death !== undefined) {
+        state.players[Number(t.dataset.death)].deaths = Math.max(0, Number(t.value) || 0);
+      }
+      saveLocal();
+      render();
+    });
+
+    teamNameEl.addEventListener("input", () => {
+      state.teamName = teamNameEl.value;
+      saveLocal();
+    });
+
+    async function fetchFromSheets() {
+      statusEl.textContent = "กำลังดึงข้อมูลล่าสุดจาก Google Sheets...";
+      try {
+        const res = await fetch(DEFAULT_SHEETS_URL, { method: "GET", cache: "no-store" });
+        const data = await res.json();
+        if (data && data.ok && Array.isArray(data.players)) {
+          state.teamName = data.teamName || state.teamName;
+          state.players = data.players.slice(0, 4).map((p, i) => ({
+            id: i + 1,
+            name: p.name || `ผู้เล่น ${i + 1}`,
+            kills: (p.kills || [0,0,0,0,0,0]).slice(0, 6).map(v => Number(v) || 0),
+            deaths: Number(p.deaths) || 0,
+          }));
+          saveLocal();
+          render();
+          statusEl.textContent = "ซิงค์ล่าสุดจากชีตแล้ว";
+        } else {
+          statusEl.textContent = "ดึงข้อมูลไม่สำเร็จ (ใช้ข้อมูลในเครื่อง)";
+        }
+      } catch (err) {
+        statusEl.textContent = "เชื่อมต่อ GET ไม่ได้: ใช้ข้อมูลในเครื่องชั่วคราว";
+      }
+    }
+
+    async function saveToSheets() {
+      statusEl.textContent = "กำลังบันทึกขึ้น Google Sheets...";
+      try {
+        // Apps Script Web App มักรับ POST แบบ text/plain เพื่อเลี่ยง CORS preflight
+        await fetch(DEFAULT_SHEETS_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            teamName: state.teamName,
+            players: state.players,
+          }),
+        });
+        saveLocal();
+        statusEl.textContent = "ส่งข้อมูลขึ้นชีตแล้ว (กดดึงข้อมูลเพื่อยืนยัน)";
+      } catch (err) {
+        statusEl.textContent = "บันทึกไม่สำเร็จ";
+      }
+    }
+
+    document.getElementById("btnLoad").addEventListener("click", fetchFromSheets);
+    document.getElementById("btnSave").addEventListener("click", saveToSheets);
+
+    loadLocal();
+    render();
+    fetchFromSheets(); // ดึงข้อมูลล่าสุดอัตโนมัติตอนเปิดเว็บ
+  </script>
+</body>
+</html>
