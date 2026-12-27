@@ -17,7 +17,6 @@
     .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
     input, button, label.btn { padding:9px 12px; border-radius:10px; border:1px solid var(--line); background:#0b1120; color:var(--text); font-size:14px; }
     input.team-input { flex:1; min-width:180px; font-weight:700; font-size:16px; }
-    input.logo-url { flex:1; min-width:200px; font-size:13px; }
     button, label.btn { cursor:pointer; background:var(--accent); border-color:var(--accent); font-weight:600; }
     button.ghost, label.btn.ghost { background:var(--panel); border-color:var(--line); }
     .status { font-size:13px; color:#86efac; }
@@ -28,7 +27,7 @@
     th { background:var(--panel); color:#e2e8f0; }
     tfoot td { background:#0f172a; font-weight:700; }
     .avatar-cell { display:flex; align-items:center; justify-content:center; gap:6px; }
-    .avatar-pick { width:44px; height:44px; border-radius:10px; border:1px dashed #64748b; background:#0b1120; display:flex; align-items:center; justify-content:center; overflow:hidden; cursor:pointer; flex:0 0 44px; }
+    .avatar-pick { width:46px; height:46px; border-radius:10px; border:1px dashed #64748b; background:#0b1120; display:flex; align-items:center; justify-content:center; overflow:hidden; cursor:pointer; flex:0 0 46px; }
     .avatar-pick img { width:100%; height:100%; object-fit:cover; display:block; }
     .avatar-pick span { font-size:10px; color:var(--muted); }
     .mini-clear { padding:4px 7px; font-size:11px; border-radius:7px; background:#334155; border-color:#475569; }
@@ -48,13 +47,12 @@
         <div class="row">
           <input id="teamName" class="team-input" placeholder="พิมพ์ชื่อทีม เช่น LUNG-ESPORT" />
           <button id="btnLoad" class="ghost">ดึงข้อมูลล่าสุด</button>
-          <button id="btnSave">บันทึกขึ้น Google Sheets</button>
+          <button id="btnSave">บันทึกขึ้นระบบกลาง</button>
         </div>
         <div class="row">
-          <input id="logoUrl" class="logo-url" placeholder="วางลิงก์รูปโลโก้ (https://...) เพื่อให้เพื่อนเห็นตรงกัน" />
-          <label class="btn ghost" for="logoFile">เลือกรูปในเครื่อง</label>
+          <label class="btn ghost" for="logoFile">เลือกรูปโลโก้ทีม</label>
           <input id="logoFile" type="file" accept="image/*" />
-          <button id="btnClearLogo" class="ghost">ลบรูป</button>
+          <button id="btnClearLogo" class="ghost">ล้างโลโก้</button>
         </div>
         <div class="row">
           <span id="status" class="status">กำลังเตรียมเชื่อมต่อ...</span>
@@ -62,7 +60,7 @@
       </div>
     </div>
 
-    <div class="hint">หมายเหตุ: รูปโลโก้และรูปผู้เล่นที่เลือกจากเครื่องจะเก็บเฉพาะเครื่องนี้ (localStorage) หากต้องการให้เพื่อนเห็นตรงกัน ให้อัปโหลดรูปขึ้น Repo แล้ววางลิงก์รูปแทน</div>
+    <div class="hint">แตะเลือกรูปโลโก้หรือรูปผู้เล่น (P1–P4) แล้วกด "บันทึกขึ้นระบบกลาง" — เพื่อนกดลิงก์หรือกด "ดึงข้อมูลล่าสุด" จะเห็นตรงกันทุกเครื่อง</div>
 
     <div class="table-wrap">
       <table>
@@ -95,8 +93,7 @@
 
   <script>
     const DEFAULT_SHEETS_URL =
-      "https://script.google.com/macros/s/AKfycbw7QXDgiOnF8IZJVXSQgT_eJtRPUL047AdR10oGnagaldPgi7B5q3muXA30F2UcGi98/exec";
-    const STORAGE_KEY = "lung_esport_tracker_v3";
+      "https://script.google.com/macros/s/AKfycby7YmVQyr1GXxI8PCVpLIbd71JTOGmDuFbMwXZS1uO3-MLpBUFO76a3MDB4ymhCXU3Z/exec";
 
     let state = {
       teamName: "LUNG-ESPORT",
@@ -111,33 +108,30 @@
 
     const statusEl = document.getElementById("status");
     const teamNameEl = document.getElementById("teamName");
-    const logoUrlEl = document.getElementById("logoUrl");
     const logoImgEl = document.getElementById("logoImg");
     const logoPlaceholderEl = document.getElementById("logoPlaceholder");
     const tbodyEl = document.getElementById("tbody");
 
-    function saveLocal() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (_) {
-        statusEl.textContent = "รูปใหญ่เกิน localStorage แนะนำใช้ลิงก์รูปแทน";
-      }
-    }
-
-    function loadLocal() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        state = { ...state, ...parsed };
-        state.players = (parsed.players || state.players).slice(0, 4).map((p, i) => ({
-          id: i + 1,
-          name: p.name || `ผู้เล่น ${i + 1}`,
-          avatar: p.avatar || "",
-          kills: (p.kills || [0,0,0,0,0,0]).slice(0, 6).map(v => Number(v) || 0),
-          deaths: Number(p.deaths) || 0,
-        }));
-      } catch (_) {}
+    function compressImageFile(file, maxSize = 512, quality = 0.8) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = reject;
+          img.src = String(reader.result || "");
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
     }
 
     function renderLogo() {
@@ -174,31 +168,22 @@
       const mapSums = [0, 0, 0, 0, 0, 0];
       let totalKills = 0;
       let totalDeaths = 0;
-
       state.players.forEach((p) => {
         const kills = (p.kills || []).slice(0, 6).map(v => Number(v) || 0);
-        kills.forEach((k, idx) => {
-          mapSums[idx] += k;
-          totalKills += k;
-        });
+        kills.forEach((k, idx) => { mapSums[idx] += k; totalKills += k; });
         totalDeaths += Number(p.deaths) || 0;
       });
-
       mapSums.forEach((val, idx) => {
         const el = document.getElementById(`mSum${idx}`);
         if (el) el.textContent = String(val);
       });
-      const teamKillsEl = document.getElementById("teamKills");
-      const teamDeathsEl = document.getElementById("teamDeaths");
-      const teamKDEl = document.getElementById("teamKD");
-      if (teamKillsEl) teamKillsEl.textContent = String(totalKills);
-      if (teamDeathsEl) teamDeathsEl.textContent = String(totalDeaths);
-      if (teamKDEl) teamKDEl.textContent = calcKD(totalKills, totalDeaths);
+      document.getElementById("teamKills").textContent = String(totalKills);
+      document.getElementById("teamDeaths").textContent = String(totalDeaths);
+      document.getElementById("teamKD").textContent = calcKD(totalKills, totalDeaths);
     }
 
     function render() {
       teamNameEl.value = state.teamName || "";
-      logoUrlEl.value = (state.logoUrl || "").startsWith("data:") ? "" : (state.logoUrl || "");
       renderLogo();
       tbodyEl.innerHTML = "";
 
@@ -232,102 +217,98 @@
       updateTeamTotals();
     }
 
-    teamNameEl.addEventListener("input", () => { state.teamName = teamNameEl.value; saveLocal(); });
-    logoUrlEl.addEventListener("input", () => { state.logoUrl = logoUrlEl.value.trim(); saveLocal(); renderLogo(); });
+    teamNameEl.addEventListener("input", () => { state.teamName = teamNameEl.value; });
 
-    document.getElementById("logoFile").addEventListener("change", (e) => {
+    document.getElementById("logoFile").addEventListener("change", async (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => { state.logoUrl = String(reader.result || ""); saveLocal(); renderLogo(); };
-      reader.readAsDataURL(file);
+      statusEl.textContent = "กำลังย่อรูปโลโก้...";
+      state.logoUrl = await compressImageFile(file, 512, 0.82);
+      renderLogo();
+      statusEl.textContent = "พร้อมกด บันทึกขึ้นระบบกลาง";
     });
 
-    document.getElementById("btnClearLogo").addEventListener("click", () => { state.logoUrl = ""; saveLocal(); renderLogo(); });
+    document.getElementById("btnClearLogo").addEventListener("click", () => {
+      state.logoUrl = "";
+      renderLogo();
+    });
 
-    tbodyEl.addEventListener("change", (e) => {
+    tbodyEl.addEventListener("change", async (e) => {
       const t = e.target;
       if (t.dataset.avatarFile !== undefined) {
         const idx = Number(t.dataset.avatarFile);
         const file = t.files && t.files[0];
         if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          state.players[idx].avatar = String(reader.result || "");
-          saveLocal();
-          render();
-        };
-        reader.readAsDataURL(file);
+        statusEl.textContent = `กำลังย่อรูปผู้เล่น ${idx + 1}...`;
+        state.players[idx].avatar = await compressImageFile(file, 400, 0.8);
+        render();
+        statusEl.textContent = "พร้อมกด บันทึกขึ้นระบบกลาง";
       }
     });
 
     tbodyEl.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-clear-avatar]");
       if (!btn) return;
-      const idx = Number(btn.dataset.clearAvatar);
-      state.players[idx].avatar = "";
-      saveLocal();
+      state.players[Number(btn.dataset.clearAvatar)].avatar = "";
       render();
     });
 
     tbodyEl.addEventListener("input", (e) => {
       const t = e.target;
       if (t.dataset.name !== undefined) {
-        const pIdx = Number(t.dataset.name);
-        state.players[pIdx].name = t.value;
-        saveLocal();
+        state.players[Number(t.dataset.name)].name = t.value;
       } else if (t.dataset.p !== undefined) {
         const pIdx = Number(t.dataset.p);
-        const mIdx = Number(t.dataset.m);
-        state.players[pIdx].kills[mIdx] = Math.max(0, Number(t.value) || 0);
-        saveLocal();
+        state.players[pIdx].kills[Number(t.dataset.m)] = Math.max(0, Number(t.value) || 0);
         updateRowTotals(pIdx);
         updateTeamTotals();
       } else if (t.dataset.death !== undefined) {
         const pIdx = Number(t.dataset.death);
         state.players[pIdx].deaths = Math.max(0, Number(t.value) || 0);
-        saveLocal();
         updateRowTotals(pIdx);
         updateTeamTotals();
       }
     });
 
     async function fetchFromSheets() {
-      statusEl.textContent = "กำลังดึงข้อมูลล่าสุดจาก Google Sheets...";
+      statusEl.textContent = "กำลังดึงข้อมูลและรูปจากระบบกลาง...";
       try {
         const res = await fetch(DEFAULT_SHEETS_URL, { method: "GET", cache: "no-store" });
         const data = await res.json();
         if (data && data.ok && Array.isArray(data.players)) {
           state.teamName = data.teamName || state.teamName;
+          state.logoUrl = data.logoUrl || "";
           state.players = data.players.slice(0, 4).map((p, i) => ({
             id: i + 1,
             name: p.name || `ผู้เล่น ${i + 1}`,
-            avatar: (state.players[i] && state.players[i].avatar) || p.avatar || "",
+            avatar: p.avatar || "",
             kills: (p.kills || [0,0,0,0,0,0]).slice(0, 6).map(v => Number(v) || 0),
             deaths: Number(p.deaths) || 0,
           }));
-          saveLocal();
           render();
-          statusEl.textContent = "ซิงค์ล่าสุดจากชีตแล้ว";
+          statusEl.textContent = "ซิงค์ข้อมูลและรูปจากระบบกลางแล้ว";
         } else {
-          statusEl.textContent = "ดึงข้อมูลไม่สำเร็จ (ใช้ข้อมูลในเครื่อง)";
+          statusEl.textContent = "ดึงข้อมูลไม่สำเร็จ";
         }
       } catch (_) {
-        statusEl.textContent = "เชื่อมต่อ GET ไม่ได้ (ใช้ข้อมูลในเครื่อง)";
+        statusEl.textContent = "เชื่อมต่อ GET ไม่ได้";
       }
     }
 
     async function saveToSheets() {
-      statusEl.textContent = "กำลังบันทึกขึ้น Google Sheets...";
+      statusEl.textContent = "กำลังบันทึกข้อมูลและรูปขึ้นระบบกลาง...";
       try {
         await fetch(DEFAULT_SHEETS_URL, {
           method: "POST",
           mode: "no-cors",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ teamName: state.teamName, players: state.players }),
+          body: JSON.stringify({
+            teamName: state.teamName,
+            logoUrl: state.logoUrl,
+            players: state.players,
+          }),
         });
-        saveLocal();
-        statusEl.textContent = "ส่งข้อมูลขึ้นชีตแล้ว (กดดึงข้อมูลเพื่อยืนยัน)";
+        statusEl.textContent = "บันทึกแล้ว รอ 2-3 วิ แล้วกด ดึงข้อมูลล่าสุด เพื่อยืนยัน";
       } catch (_) {
         statusEl.textContent = "บันทึกไม่สำเร็จ";
       }
@@ -336,7 +317,6 @@
     document.getElementById("btnLoad").addEventListener("click", fetchFromSheets);
     document.getElementById("btnSave").addEventListener("click", saveToSheets);
 
-    loadLocal();
     render();
     fetchFromSheets();
   </script>
