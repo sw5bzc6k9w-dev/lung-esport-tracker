@@ -7,7 +7,15 @@
   "theme_color": "#070b14",
   "orientation": "portrait",
   "icons": [
-    { "src": "./Lung.PNG", "sizes": "192x192", "type": "image/png" },
-    { "src": "./Lung.PNG", "sizes": "512x512", "type": "image/png" }
+    {
+      "src": "./Lung.PNG",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./Lung.PNG",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
   ]
 }
